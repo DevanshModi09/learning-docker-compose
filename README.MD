@@ -13,19 +13,10 @@
 
 ## Docker installation
 
-- Install Docker
-- Create a Docker network
-  - `docker network create my-network`
-- Start PostgreSQL
-  - `docker run -d --name postgres-db --network my-network -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=password -e POSTGRES_DB=postgres -p 5432:5432 postgres:17`
-- Update the `.env` file
-  - `DATABASE_URL="postgresql://postgres:password@postgres-db:5432/postgres"`
-- Build the image
-  - `docker build -t user-project .`
-- Run Prisma migrations
-  - `docker run --rm --network my-network --env-file .env user-project npx prisma migrate dev --name init`
-- Start the image
-  - `docker run -d --name backend --network my-network --env-file .env -p 3000:3000 user-project`
+-Make sure you have docker installed 
+-Run postgress in a docker container with a network 
+-Now build the image 
+-Now run that image on the same network you are running postgress with the env var . 
 
 ## Docker Compose installation steps
 
