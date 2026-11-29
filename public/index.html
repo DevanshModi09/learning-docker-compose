@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User DB Tester</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 2rem;
+      color: #f8fafc;
+    }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 1rem;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    input {
+      flex: 1;
+      min-width: 160px;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 6px;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      padding: 0.55rem 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus { border-color: #6366f1; }
+    input::placeholder { color: #475569; }
+
+    button {
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border: none;
+      border-radius: 6px;
+      padding: 0.55rem 1.1rem;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.85; }
+    button:active { opacity: 0.7; }
+
+    .btn-primary { background: #6366f1; color: #fff; }
+    .btn-secondary { background: #334155; color: #e2e8f0; }
+    .btn-danger { background: #ef4444; color: #fff; padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      color: #64748b;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid #2d3148;
+    }
+
+    tbody tr { border-bottom: 1px solid #1a1f35; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #252a40; }
+
+    td {
+      padding: 0.6rem 0.75rem;
+      color: #cbd5e1;
+      word-break: break-all;
+    }
+
+    td.id { font-size: 0.75rem; color: #475569; font-family: monospace; }
+
+    .empty {
+      text-align: center;
+      padding: 2rem;
+      color: #475569;
+      font-size: 0.875rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 0.75rem 1.1rem;
+      font-size: 0.875rem;
+      color: #e2e8f0;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.error { border-color: #ef4444; color: #fca5a5; }
+    .toast.success { border-color: #22c55e; color: #86efac; }
+  </style>
+</head>
+<body>
+
+  <h1>User DB Tester</h1>
+
+  <div class="card">
+    <h2>Add User</h2>
+    <div class="form-row">
+      <input id="username" type="text" placeholder="Username" />
+      <input id="password" type="text" placeholder="Password" />
+      <button class="btn-primary" onclick="addUser()">Add</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h2 style="margin:0">Users</h2>
+      <button class="btn-secondary" onclick="loadUsers()">Refresh</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Password</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="user-list">
+        <tr><td colspan="4" class="empty">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    async function loadUsers() {
+      const tbody = document.getElementById("user-list");
+      tbody.innerHTML = `<tr><td colspan="4" class="empty">Loading…</td></tr>`;
+      try {
+        const res = await fetch("/api/users");
+        const { data } = await res.json();
+        if (!data.length) {
+          tbody.innerHTML = `<tr><td colspan="4" class="empty">No users yet.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = data.map(u => `
+          <tr>
+            <td class="id">${u.id}</td>
+            <td>${esc(u.username)}</td>
+            <td>${esc(u.password)}</td>
+            <td><button class="btn-danger" onclick="deleteUser('${u.id}')">Delete</button></td>
+          </tr>
+        `).join("");
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty">Failed to load users.</td></tr>`;
+        toast("Failed to load users", "error");
+      }
+    }
+
+    async function addUser() {
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+      if (!username || !password) { toast("Username and password are required", "error"); return; }
+      try {
+        const res = await fetch("/api/users", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        if (!res.ok) { const e = await res.json(); throw new Error(e.error); }
+        document.getElementById("username").value = "";
+        document.getElementById("password").value = "";
+        toast("User added", "success");
+        loadUsers();
+      } catch (e) {
+        toast(e.message || "Failed to add user", "error");
+      }
+    }
+
+    async function deleteUser(id) {
+      try {
+        const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error();
+        toast("User deleted", "success");
+        loadUsers();
+      } catch {
+        toast("Failed to delete user", "error");
+      }
+    }
+
+    function esc(str) {
+      return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    let toastTimer;
+    function toast(msg, type = "") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `toast show ${type}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    loadUsers();
+  </script>
+</body>
+</html>
